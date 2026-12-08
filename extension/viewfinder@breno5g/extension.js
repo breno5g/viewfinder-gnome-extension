@@ -7,6 +7,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {QuickMenuToggle, SystemIndicator} from 'resource:///org/gnome/shell/ui/quickSettings.js';
+import {Owl} from './owl.js';
 
 const TOGGLE = GLib.build_filenamev([GLib.get_home_dir(), '.local/bin/viewfinder-toggle']);
 const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), 'viewfinder']);
@@ -87,6 +88,19 @@ class ViewfinderToggle extends QuickMenuToggle {
         this._cancellable = new Gio.Cancellable();
         this.connect('destroy', () => this._cancellable.cancel());
         this.connect('clicked', () => (this.checked ? this._stop() : this._start()));
+
+        // The family owl takes the menu header's icon place and its style (the circle, "active" while on):
+        // busy while viewfinder-host runs, asleep when it's off.
+        // shortcut: reaches into QuickSettingsMenu's private _header and _headerIcon; recheck when GNOME Shell changes.
+        // The circle comes from the header's ".icon" style on a holder, so its padding doesn't enlarge the owl.
+        this._owl = new Owl({mood: 'nap'});
+        const holder = new St.Bin({style_class: 'icon', child: this._owl, y_align: Clutter.ActorAlign.CENTER});
+        this.menu._header.layout_manager.attach(holder, 0, 0, 1, 2);
+        this.menu._headerIcon.hide();
+        this.connect('notify::checked', () => {
+            this._owl.mood = this.checked ? 'busy' : 'nap';
+            (this.checked ? holder.add_style_class_name : holder.remove_style_class_name).call(holder, 'active');
+        });
 
         this._values = Object.fromEntries(SETTINGS.map(s => [s.key, load(s.key, s.choices.map(([v]) => v), s.fallback)]));
         this._values.wifi = load('wifi', ['on', 'off'], 'off');
