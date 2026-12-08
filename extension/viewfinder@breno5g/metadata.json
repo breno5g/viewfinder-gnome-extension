@@ -3,7 +3,8 @@
   "name": "Viewfinder",
   "description": "Quick Settings toggle that starts and stops viewfinder-host and holds its settings: capture, resolution, frame rate, bitrate, scale and Wi-Fi",
   "shell-version": [
-    "50"
+    "50",
+    "51"
   ],
   "url": "https://github.com/breno5g/viewfinder-gnome-extension"
 }
