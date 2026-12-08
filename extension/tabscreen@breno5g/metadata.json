@@ -1,9 +1,0 @@
-{
-  "uuid": "tabscreen@breno5g",
-  "name": "TabScreen",
-  "description": "Quick Settings toggle that starts and stops tabscreen-host and holds its settings: capture, resolution, frame rate, bitrate, scale and Wi-Fi",
-  "shell-version": [
-    "50"
-  ],
-  "url": "https://github.com/breno5g/tabscreen-gnome-extension"
-}

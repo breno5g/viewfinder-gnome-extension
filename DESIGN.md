@@ -1,8 +1,8 @@
-# Design brief: TabScreen GNOME extension
+# Design brief: Viewfinder GNOME extension
 
 ## Product
 
-A Quick Settings toggle that starts and stops `tabscreen-host` (an Android
+A Quick Settings toggle that starts and stops `viewfinder-host` (an Android
 tablet as a touch second monitor) and holds its options. Its one job: turn the
 tablet screen on or off in one click, with the options already right.
 
@@ -10,7 +10,7 @@ tablet screen on or off in one click, with the options already right.
 
 - The author first, on their own tablet (2800×1752, 120 Hz, S Pen) and laptop
   (GNOME 50, Wayland, NVIDIA); the repository is public, so anyone who builds
-  TabScreen and installs it from GitHub.
+  Viewfinder and installs it from GitHub.
 - Interface text in English: short labels, sentence case, the current value
   visible without opening anything.
 - Notifications say what happened and, on errors, what to do next.
@@ -39,9 +39,9 @@ custom CSS; icons come from the symbolic icon theme (`video-display-symbolic`).
 
 - GNOME Shell 50 on Wayland: extension code only reloads at login, so changes
   can't be tried without logging out.
-- Every option maps to a `tabscreen-host` or `bin/tabscreen` option. Changing
+- Every option maps to a `viewfinder-host` or `bin/viewfinder` option. Changing
   one while the host runs restarts it (a few seconds without the tablet).
-- Options persist across logins, one file per option in `~/.config/tabscreen/`.
+- Options persist across logins, one file per option in `~/.config/viewfinder/`.
 - The laptop screen limits how tall the Quick Settings menu can grow (assumed).
 
 ## Decisions log
@@ -66,6 +66,8 @@ custom CSS; icons come from the symbolic icon theme (`video-display-symbolic`).
 
 - 2026-11-20 — Public on GitHub under MIT, like TabScreen. Not on
   extensions.gnome.org: it depends on a separately built `tabscreen-host`.
+- 2026-12-08 — Renamed TabScreen → Viewfinder, as part of the Graticule app
+  family (see ~/Development/projects/design-system/DESIGN.md).
 
 ## Open questions
 

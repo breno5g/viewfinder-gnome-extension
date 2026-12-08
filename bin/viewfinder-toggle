@@ -1,0 +1,20 @@
+#!/bin/sh
+# Toggle viewfinder (used by the Viewfinder Quick Settings extension): stop it if running, otherwise start it.
+# SIGINT is the host's Ctrl+C path, so it removes the virtual monitor cleanly.
+if pkill -INT -x viewfinder-host; then
+    # A host stuck while stopping would keep the toggle "on" forever; Mutter drops its monitor when it dies.
+    for _ in 1 2 3 4 5; do
+        pgrep -x viewfinder-host >/dev/null || break
+        sleep 1
+    done
+    if pkill -KILL -x viewfinder-host; then
+        notify-send -i video-display Viewfinder "Forced off: it got stuck while stopping. See ${XDG_RUNTIME_DIR:-/tmp}/viewfinder.log"
+    else
+        notify-send -i video-display Viewfinder "Off"
+    fi
+else
+    log="${XDG_RUNTIME_DIR:-/tmp}/viewfinder.log"
+    notify-send -i video-display Viewfinder "On. Opening on the tablet."
+    "$HOME/.local/bin/viewfinder" "$@" >"$log" 2>&1 ||
+        notify-send -u critical -i video-display Viewfinder "Stopped with an error. See $log"
+fi

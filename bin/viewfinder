@@ -1,10 +1,10 @@
 #!/usr/bin/python3
-"""Start tabscreen-host over USB (and Wi-Fi with --wifi) and set the tablet's virtual monitor to --scale.
+"""Start viewfinder-host over USB (and Wi-Fi with --wifi) and set the tablet's virtual monitor to --scale.
 
 GNOME recreates the virtual monitor at 100 % on every connection, so the scale
 is applied each time a new Meta-* monitor appears. A scale changed by hand in
 Settings afterwards is left alone. --scale N (default 2) is ours; every other
-argument goes to tabscreen-host.
+argument goes to viewfinder-host.
 DEFAULTS apply unless the arguments give that option, e.g. --capture cpu.
 """
 import argparse
@@ -21,7 +21,7 @@ DEFAULTS = {
     "--capture": "gpu",  # on the tablet: a third of the CPU and less power than cpu, same fps
 }
 # install.sh links it into ~/.local/bin, which isn't on PATH in every GNOME session.
-HOST = shutil.which("tabscreen-host") or Path.home() / ".local/bin/tabscreen-host"
+HOST = shutil.which("viewfinder-host") or Path.home() / ".local/bin/viewfinder-host"
 DC = ("org.gnome.Mutter.DisplayConfig", "/org/gnome/Mutter/DisplayConfig", "org.gnome.Mutter.DisplayConfig")
 TEMPORARY = 1  # ApplyMonitorsConfig method: not saved to monitors.xml
 

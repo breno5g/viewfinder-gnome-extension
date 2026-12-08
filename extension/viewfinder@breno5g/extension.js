@@ -8,15 +8,17 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {QuickMenuToggle, SystemIndicator} from 'resource:///org/gnome/shell/ui/quickSettings.js';
 
-const TOGGLE = GLib.build_filenamev([GLib.get_home_dir(), '.local/bin/tabscreen-toggle']);
-const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), 'tabscreen']);
-// Written by tabscreen-toggle; the host prints the Wi-Fi link there at startup.
-const LOG = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'tabscreen.log']);
-const QR_PNG = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'tabscreen-qr.png']);
+const TOGGLE = GLib.build_filenamev([GLib.get_home_dir(), '.local/bin/viewfinder-toggle']);
+const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), 'viewfinder']);
+// Used before the rename to Viewfinder; also holds the host's Wi-Fi token and certificate.
+const OLD_CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), 'tabscreen']);
+// Written by viewfinder-toggle; the host prints the Wi-Fi link there at startup.
+const LOG = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'viewfinder.log']);
+const QR_PNG = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'viewfinder-qr.png']);
 
 /**
  * The menu's settings, in order. `args` turns the chosen value into options for
- * bin/tabscreen. Each choice: [value, label on the row, label in the list].
+ * bin/viewfinder. Each choice: [value, label on the row, label in the list].
  */
 const SETTINGS = [
     {
@@ -58,7 +60,7 @@ const SETTINGS = [
     },
 ];
 
-/** A choice made in the menu, kept across logins in ~/.config/tabscreen/NAME. */
+/** A choice made in the menu, kept across logins in ~/.config/viewfinder/NAME. */
 function load(name, values, fallback) {
     try {
         const [, bytes] = GLib.file_get_contents(GLib.build_filenamev([CONFIG_DIR, name]));
@@ -74,14 +76,14 @@ function save(name, value) {
         GLib.mkdir_with_parents(CONFIG_DIR, 0o700);
         GLib.file_set_contents(GLib.build_filenamev([CONFIG_DIR, name]), `${value}\n`);
     } catch (e) {
-        Main.notifyError('TabScreen', `Couldn't save the setting: ${e.message}`);
+        Main.notifyError('Viewfinder', `Couldn't save the setting: ${e.message}`);
     }
 }
 
-const TabScreenToggle = GObject.registerClass(
-class TabScreenToggle extends QuickMenuToggle {
+const ViewfinderToggle = GObject.registerClass(
+class ViewfinderToggle extends QuickMenuToggle {
     constructor() {
-        super({title: 'TabScreen', iconName: 'video-display-symbolic', toggleMode: false});
+        super({title: 'Viewfinder', iconName: 'video-display-symbolic', toggleMode: false});
         this._cancellable = new Gio.Cancellable();
         this.connect('destroy', () => this._cancellable.cancel());
         this.connect('clicked', () => (this.checked ? this._stop() : this._start()));
@@ -140,7 +142,7 @@ class TabScreenToggle extends QuickMenuToggle {
             });
         } catch (e) {
             this.checked = false;
-            Main.notifyError('TabScreen', e.message);
+            Main.notifyError('Viewfinder', e.message);
         }
     }
 
@@ -152,7 +154,7 @@ class TabScreenToggle extends QuickMenuToggle {
             if (then)
                 this._onExit(proc, then);
         } catch (e) {
-            Main.notifyError('TabScreen', e.message);
+            Main.notifyError('Viewfinder', e.message);
         }
     }
 
@@ -179,7 +181,7 @@ class TabScreenToggle extends QuickMenuToggle {
         this._linkItem.setSensitive(this.checked);
         const capture = this._rows.find(r => r.setting.key === 'capture').value.text;
         this.subtitle = wifi ? `${capture} · Wi-Fi` : capture;
-        this.menu.setHeader('video-display-symbolic', 'TabScreen', this.subtitle);
+        this.menu.setHeader('video-display-symbolic', 'Viewfinder', this.subtitle);
     }
 
     /** Copy the running host's Wi-Fi link and open it as a QR code for the tablet to scan. */
@@ -192,7 +194,7 @@ class TabScreenToggle extends QuickMenuToggle {
             // no log yet: handled below
         }
         if (!url) {
-            Main.notifyError('TabScreen', 'No Wi-Fi link yet. Wait a few seconds after turning TabScreen on.');
+            Main.notifyError('Viewfinder', 'No Wi-Fi link yet. Wait a few seconds after turning Viewfinder on.');
             return;
         }
         // The link carries the access token, so it stays out of the notification text.
@@ -204,17 +206,17 @@ class TabScreenToggle extends QuickMenuToggle {
                     if (p.get_successful())
                         Gio.AppInfo.launch_default_for_uri(Gio.File.new_for_path(QR_PNG).get_uri(), null);
                 } catch (e) {
-                    Main.notifyError('TabScreen', `Couldn't open the QR code: ${e.message}`);
+                    Main.notifyError('Viewfinder', `Couldn't open the QR code: ${e.message}`);
                 }
             });
-            Main.notify('TabScreen', 'Link copied. Scan the QR code with the tablet.');
+            Main.notify('Viewfinder', 'Link copied. Scan the QR code with the tablet.');
         } catch {
-            Main.notify('TabScreen', 'Link copied. Install qrencode to see it as a QR code.');
+            Main.notify('Viewfinder', 'Link copied. Install qrencode to see it as a QR code.');
         }
     }
 
     _sync() {
-        const proc = Gio.Subprocess.new(['pgrep', '-x', 'tabscreen-host'], Gio.SubprocessFlags.STDOUT_SILENCE);
+        const proc = Gio.Subprocess.new(['pgrep', '-x', 'viewfinder-host'], Gio.SubprocessFlags.STDOUT_SILENCE);
         this._onExit(proc, p => (this.checked = p.get_successful()));
     }
 
@@ -234,12 +236,20 @@ const Indicator = GObject.registerClass(
 class Indicator extends SystemIndicator {
     constructor() {
         super();
-        this.quickSettingsItems.push(new TabScreenToggle());
+        this.quickSettingsItems.push(new ViewfinderToggle());
     }
 });
 
-export default class TabScreenExtension extends Extension {
+export default class ViewfinderExtension extends Extension {
     enable() {
+        // Keep the settings (and the tablet's bookmarked link) from before the rename. The host does the same.
+        if (!GLib.file_test(CONFIG_DIR, GLib.FileTest.EXISTS) && GLib.file_test(OLD_CONFIG_DIR, GLib.FileTest.IS_DIR)) {
+            try {
+                Gio.File.new_for_path(OLD_CONFIG_DIR).move(Gio.File.new_for_path(CONFIG_DIR), Gio.FileCopyFlags.NONE, null, null);
+            } catch (e) {
+                Main.notifyError('Viewfinder', `Couldn't move ${OLD_CONFIG_DIR} to ${CONFIG_DIR}: ${e.message}`);
+            }
+        }
         this._indicator = new Indicator();
         Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator);
     }
