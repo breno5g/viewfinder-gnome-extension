@@ -82,8 +82,8 @@ function save(name, value) {
 
 const ViewfinderToggle = GObject.registerClass(
 class ViewfinderToggle extends QuickMenuToggle {
-    constructor() {
-        super({title: 'Viewfinder', iconName: 'video-display-symbolic', toggleMode: false});
+    constructor(gicon) {
+        super({title: 'Viewfinder', gicon, toggleMode: false});
         this._cancellable = new Gio.Cancellable();
         this.connect('destroy', () => this._cancellable.cancel());
         this.connect('clicked', () => (this.checked ? this._stop() : this._start()));
@@ -234,9 +234,9 @@ class ViewfinderToggle extends QuickMenuToggle {
 
 const Indicator = GObject.registerClass(
 class Indicator extends SystemIndicator {
-    constructor() {
+    constructor(gicon) {
         super();
-        this.quickSettingsItems.push(new ViewfinderToggle());
+        this.quickSettingsItems.push(new ViewfinderToggle(gicon));
     }
 });
 
@@ -250,7 +250,8 @@ export default class ViewfinderExtension extends Extension {
                 Main.notifyError('Viewfinder', `Couldn't move ${OLD_CONFIG_DIR} to ${CONFIG_DIR}: ${e.message}`);
             }
         }
-        this._indicator = new Indicator();
+        // The family's 16 px glyph; a "-symbolic" file name makes the Shell recolour it like its own icons.
+        this._indicator = new Indicator(Gio.icon_new_for_string(`${this.path}/icons/viewfinder-symbolic.svg`));
         Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator);
     }
 

@@ -1,3 +1,5 @@
+<img src="docs/icon.svg" width="96" alt="">
+
 # Viewfinder GNOME extension
 
 A Quick Settings toggle for [Viewfinder](https://github.com/breno5g/viewfinder):
